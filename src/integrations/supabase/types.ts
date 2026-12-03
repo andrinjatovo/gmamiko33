@@ -22,6 +22,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -46,6 +47,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -78,6 +80,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           folder_id: string
@@ -111,6 +114,7 @@ export type Database = {
           student_name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits: number
@@ -136,6 +140,7 @@ export type Database = {
           id: string
           student_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           folder_id: string
@@ -167,6 +172,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           access_code?: string | null
           created_at?: string
@@ -208,6 +214,7 @@ export type Database = {
           wechat: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           air_rate_ar_kg?: number | null
@@ -265,6 +272,7 @@ export type Database = {
           type: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           block_id: string
           content?: string | null
@@ -307,6 +315,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           content: string
@@ -356,6 +365,7 @@ export type Database = {
           weight_kg: number | null
           width_cm: number | null
         }
+        ComputedFields: never
         Insert: {
           aliases?: string | null
           category?: string | null
@@ -417,6 +427,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -447,6 +458,7 @@ export type Database = {
           id: string
           is_admin: boolean
         }
+        ComputedFields: never
         Insert: {
           author_name: string
           body: string
@@ -478,6 +490,7 @@ export type Database = {
           used_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_ciphertext?: string | null
@@ -520,6 +533,7 @@ export type Database = {
           position: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           holder?: string | null
@@ -558,6 +572,7 @@ export type Database = {
           student_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           amount_ar: number
@@ -598,6 +613,7 @@ export type Database = {
           report: string
           student_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -631,6 +647,7 @@ export type Database = {
           student_name: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -668,6 +685,7 @@ export type Database = {
           question: string
           quiz_id: string
         }
+        ComputedFields: never
         Insert: {
           choices?: string[]
           correct_index?: number
@@ -708,6 +726,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -738,6 +757,7 @@ export type Database = {
           student_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits_messages?: number
@@ -765,6 +785,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_hash: string
@@ -798,6 +819,7 @@ export type Database = {
           user_id: string
           validation_status: string
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           avatar_path?: string | null
