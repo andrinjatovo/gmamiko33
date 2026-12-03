@@ -19,6 +19,7 @@ import { Route as AdminConnaissancesRouteImport } from './routes/admin_.connaiss
 import { Route as AdminMessagesRouteImport } from './routes/admin_.messages'
 import { Route as AdminPaiementsRouteImport } from './routes/admin_.paiements'
 import { Route as AdminQuizRouteImport } from './routes/admin_.quiz'
+import { Route as AdminRecuperationRouteImport } from './routes/admin_.recuperation'
 import { Route as AdminSuiviRouteImport } from './routes/admin_.suivi'
 import { Route as AdminTableauRouteImport } from './routes/admin_.tableau'
 import { Route as EtudiantFolderIdRouteImport } from './routes/etudiant_.$folderId'
@@ -83,6 +84,11 @@ const AdminPaiementsRoute = AdminPaiementsRouteImport.update({
 const AdminQuizRoute = AdminQuizRouteImport.update({
   id: '/admin_/quiz',
   path: '/admin/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRecuperationRoute = AdminRecuperationRouteImport.update({
+  id: '/admin_/recuperation',
+  path: '/admin/recuperation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSuiviRoute = AdminSuiviRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/paiements': typeof AdminPaiementsRoute
   '/admin/quiz': typeof AdminQuizRoute
+  '/admin/recuperation': typeof AdminRecuperationRoute
   '/admin/suivi': typeof AdminSuiviRoute
   '/admin/tableau': typeof AdminTableauRoute
   '/etudiant/$folderId': typeof EtudiantFolderIdRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/paiements': typeof AdminPaiementsRoute
   '/admin/quiz': typeof AdminQuizRoute
+  '/admin/recuperation': typeof AdminRecuperationRoute
   '/admin/suivi': typeof AdminSuiviRoute
   '/admin/tableau': typeof AdminTableauRoute
   '/etudiant/$folderId': typeof EtudiantFolderIdRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/admin_/messages': typeof AdminMessagesRoute
   '/admin_/paiements': typeof AdminPaiementsRoute
   '/admin_/quiz': typeof AdminQuizRoute
+  '/admin_/recuperation': typeof AdminRecuperationRoute
   '/admin_/suivi': typeof AdminSuiviRoute
   '/admin_/tableau': typeof AdminTableauRoute
   '/etudiant_/$folderId': typeof EtudiantFolderIdRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/admin/messages'
     | '/admin/paiements'
     | '/admin/quiz'
+    | '/admin/recuperation'
     | '/admin/suivi'
     | '/admin/tableau'
     | '/etudiant/$folderId'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/admin/messages'
     | '/admin/paiements'
     | '/admin/quiz'
+    | '/admin/recuperation'
     | '/admin/suivi'
     | '/admin/tableau'
     | '/etudiant/$folderId'
@@ -311,6 +322,7 @@ export interface FileRouteTypes {
     | '/admin_/messages'
     | '/admin_/paiements'
     | '/admin_/quiz'
+    | '/admin_/recuperation'
     | '/admin_/suivi'
     | '/admin_/tableau'
     | '/etudiant_/$folderId'
@@ -339,6 +351,7 @@ export interface RootRouteChildren {
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPaiementsRoute: typeof AdminPaiementsRoute
   AdminQuizRoute: typeof AdminQuizRoute
+  AdminRecuperationRoute: typeof AdminRecuperationRoute
   AdminSuiviRoute: typeof AdminSuiviRoute
   AdminTableauRoute: typeof AdminTableauRoute
   EtudiantFolderIdRoute: typeof EtudiantFolderIdRoute
@@ -426,6 +439,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/quiz'
       fullPath: '/admin/quiz'
       preLoaderRoute: typeof AdminQuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/recuperation': {
+      id: '/admin_/recuperation'
+      path: '/admin/recuperation'
+      fullPath: '/admin/recuperation'
+      preLoaderRoute: typeof AdminRecuperationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin_/suivi': {
@@ -547,6 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPaiementsRoute: AdminPaiementsRoute,
   AdminQuizRoute: AdminQuizRoute,
+  AdminRecuperationRoute: AdminRecuperationRoute,
   AdminSuiviRoute: AdminSuiviRoute,
   AdminTableauRoute: AdminTableauRoute,
   EtudiantFolderIdRoute: EtudiantFolderIdRoute,

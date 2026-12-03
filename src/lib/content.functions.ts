@@ -8,8 +8,8 @@ export const fetchFolders = createServerFn({ method: "GET" }).handler(async () =
 export const checkAdminCode = createServerFn({ method: "POST" })
   .inputValidator((d: { code: string }) => d)
   .handler(async ({ data }) => {
-    const { ADMIN_CODE } = await import("./content.server");
-    if (data.code !== ADMIN_CODE) throw new Error("Code administrateur incorrect.");
+    const { assertAdmin } = await import("./content.server");
+    assertAdmin(data.code);
     return { ok: true };
   });
 
@@ -67,7 +67,8 @@ export const sendMessage = createServerFn({ method: "POST" })
   .inputValidator((d: { authorName: string; body: string; adminCode?: string }) => d)
   .handler(async ({ data }) => {
     const m = await import("./content.server");
-    const isAdmin = !!data.adminCode && data.adminCode === m.ADMIN_CODE;
+    const isAdmin = !!data.adminCode;
+    if (data.adminCode) m.assertAdmin(data.adminCode);
     await m.postMessage(isAdmin ? "Administrateur" : data.authorName, data.body, isAdmin);
     return { ok: true };
   });

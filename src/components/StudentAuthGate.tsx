@@ -7,6 +7,7 @@ import { getDeviceHash } from "@/lib/device-id";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordRecoveryForm } from "@/components/PasswordRecoveryForm";
 
 type Profile = {
   display_name: string | null;
@@ -120,19 +121,6 @@ export function StudentAuthGate({ onReady, onSignedOut }: { onReady: (name: stri
     else setState("pending");
   };
 
-  const forgot = async () => {
-    setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setBusy(false);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Nalefa tany amin'ny mailaka ny rohy fanarenana.");
-      setState("auth");
-    }
-  };
-
   const saveName = async () => {
     setBusy(true);
     try {
@@ -220,19 +208,7 @@ export function StudentAuthGate({ onReady, onSignedOut }: { onReady: (name: stri
   if (state === "forgot")
     return (
       <Card icon={<KeyRound className="size-6" />} title="Tenimiafina adino?">
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ampidiro ny mailakao. Handefasanay rohy hamoronana tenimiafina vaovao ianao.
-        </p>
-        <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); forgot(); }}>
-          <Label>Mailaka (email)</Label>
-          <Input type="email" autoFocus required placeholder="anarana@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Button type="submit" className="w-full" disabled={busy || !EMAIL_RE.test(email)}>
-            {busy && <Loader2 className="mr-2 size-4 animate-spin" />} Alefaso ny rohy
-          </Button>
-          <Button type="button" variant="ghost" className="w-full" onClick={() => setState("auth")}>
-            ← Miverina amin'ny Se connecter
-          </Button>
-        </form>
+        <PasswordRecoveryForm initialEmail={email} onBack={() => setState("auth")} />
       </Card>
     );
 

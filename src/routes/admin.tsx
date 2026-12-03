@@ -8,6 +8,7 @@ import {
   Folder,
   Loader2,
   Lock,
+  KeyRound,
   BrainCircuit,
   GraduationCap,
   Users,
@@ -182,6 +183,7 @@ function Dashboard({ adminCode, onLogout }: { adminCode: string; onLogout: () =>
     { icon: Wallet, label: "Fandoavam-bola", hint: "Crédit", go: () => navigate({ to: "/admin/paiements" }) },
     { icon: LayoutDashboard, label: "Tabilao", hint: "Isa sy vola", go: () => navigate({ to: "/admin/tableau" }) },
     { icon: ShieldCheck, label: "Kaonty", hint: "Fiarovana finday", go: () => navigate({ to: "/admin/comptes" }) },
+    { icon: KeyRound, label: "Tenimiafina", hint: "Fangatahana fanarenana", go: () => navigate({ to: "/admin/recuperation" }) },
   ];
 
   return (

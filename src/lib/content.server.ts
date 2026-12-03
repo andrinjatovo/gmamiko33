@@ -29,7 +29,7 @@ export type BlockWithItems = {
 };
 
 export function assertAdmin(code: string) {
-  const expected = process.env['ADMIN_ACCESS_CODE'];
+  const expected = process.env['ADMIN_ACCESS_CODE'] ?? process.env['Admin_acces_code'];
   if (!expected || !code || code !== expected) throw new Error("Code administrateur incorrect.");
 }
 
@@ -148,7 +148,8 @@ export async function getFolderContent(
   if (error) throw new Error(error.message);
   if (!folder) throw new Error("Dossier introuvable.");
 
-  const isAdmin = adminCode === ADMIN_CODE;
+  let isAdmin = false;
+  if (adminCode) { assertAdmin(adminCode); isAdmin = true; }
   if (!isAdmin) {
     await ensureStudentAccess(folder, code, studentName);
   }
