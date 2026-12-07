@@ -307,13 +307,33 @@ Champs attendus (* = obligatoire) : ${QUICK_FIELDS[table]}
 Règles :
 - Extrais uniquement ce qui est dit ou clairement sous-entendu dans la description. N'invente RIEN (pas de prix, téléphone, lien ou statut non mentionné).
 - Les nombres en number (ex : tarif Ar/kg), jamais en string.
-- Pour kb_entries : choisis la catégorie parmi ${KB_CATEGORIES.join(", ")} ; content = la description enrichie et organisée ; tags = 3 à 8 mots-clés en minuscules sans accents.
+- Pour kb_entries : choisis la catégorie parmi ${KB_CATEGORIES.join(", ")} ; content = la description enrichie et organisée ; tags = 4 à 12 mots-clés en minuscules sans accents, incluant les synonymes utiles en malagasy, français, anglais et chinois (ex : kiraro, chaussure, shoes, 鞋), ainsi que les produits, plateformes, transitaires ou fournisseurs cités.
 - Pour kb_suppliers : status = "tsy voamarina" sauf si la description prouve clairement la fiabilité (alors "azo itokiana").
 - Pour kb_products : ne remplis les noms multilingues, poids et dimensions que s'ils sont mentionnés ou évidents.
 - Langue des champs texte : malagasy simple (sauf noms propres).`;
   const raw = await runModel(system, `TITRE : ${t}\n\nDESCRIPTION :\n${d}`);
   const values = buildQuickValues(table, t, d, parseAiJson(raw));
+  const duplicates = await findDuplicates(table, String(values["title"] ?? values["name"] ?? t));
   await kbSave(table, null, values);
-  return { ok: true };
+  return { ok: true, duplicates };
 }
 
+
+/** Détecte les fiches existantes au titre/nom très proche (rien n'est supprimé ni remplacé). */
+async function findDuplicates(table: Table, label: string) {
+  const { norm } = await import("./search.server");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const field = table === "kb_entries" ? "title" : "name";
+  const { data } = await supabaseAdmin.from(table).select(field).limit(2000);
+  const target = new Set(norm(label).split(" ").filter((w) => w.length >= 3));
+  if (!target.size) return [] as string[];
+  const out: string[] = [];
+  for (const r of (data ?? []) as unknown as Record<string, string>[]) {
+    const name = String(r[field] ?? "");
+    const ws = norm(name).split(" ").filter((w) => w.length >= 3);
+    if (!ws.length) continue;
+    const common = ws.filter((w) => target.has(w)).length;
+    if (norm(name) === norm(label) || common / Math.max(ws.length, target.size) >= 0.75) out.push(name);
+  }
+  return out.slice(0, 5);
+}

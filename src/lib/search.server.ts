@@ -20,6 +20,38 @@ const STOP = new Set([
   "azafady","mba","tsy","efa","koa","aiza","oviana","iza","raha","rehefa","satria","noho","anao","anay",
 ]);
 
+/** Groupes de synonymes multilingues (malagasy, français, anglais, chinois, pinyin). */
+const SYNONYMS: string[][] = [
+  ["kiraro","chaussure","chaussures","shoe","shoes","sneaker","sneakers","鞋","xie"],
+  ["akanjo","vetement","vetements","habit","habits","clothes","clothing","shirt","tshirt","衣服","yifu"],
+  ["kitapo","sac","sacs","bag","bags","handbag","包","bao"],
+  ["finday","telephone","smartphone","phone","mobile","portable","手机","shouji"],
+  ["solosaina","ordinateur","laptop","computer","pc","电脑","diannao"],
+  ["famatsiana","fournisseur","fournisseurs","supplier","suppliers","vendor","mpamatsy","供应商","gongyingshang"],
+  ["transitaire","transitaires","forwarder","forwarders","freight","fret","货代","huodai","mpitatitra"],
+  ["sambo","bateau","maritime","mer","sea","ship","shipping","海运","haiyun"],
+  ["fiaramanidina","avion","aerien","air","plane","空运","kongyun"],
+  ["vidiny","prix","tarif","tarifs","price","cost","cout","价格","jiage","sarany"],
+  ["lanja","poids","weight","kilo","kg","重量","zhongliang"],
+  ["habe","volume","dimension","dimensions","size","taille","cbm","体积","tiji"],
+  ["vokatra","produit","produits","product","products","entana","marchandise","产品","chanpin"],
+  ["fandoavam","paiement","payer","payment","pay","alipay","付款","fukuan"],
+  ["bateria","batterie","battery","pile","电池","dianchi"],
+  ["ranoka","liquide","liquid","液体","yeti"],
+  ["mora","fragile","vaky","易碎","yisui"],
+  ["haingon","cosmetique","cosmetiques","beaute","makeup","化妆品","huazhuangpin"],
+  ["kilalao","jouet","jouets","toy","toys","玩具","wanju"],
+];
+const SYN_INDEX = new Map<string, string[]>();
+for (const g of SYNONYMS) for (const w of g) SYN_INDEX.set(norm(w), g.map(norm));
+
+/** Ajoute les synonymes multilingues connus aux jetons de recherche. */
+export function expand(words: string[]) {
+  const out = new Set(words);
+  for (const w of words) for (const s of SYN_INDEX.get(w) ?? []) if (s.length >= 2) out.add(s);
+  return Array.from(out);
+}
+
 /** Découpe une question en jetons utiles (>= 3 caractères, hors mots vides). */
 export function tokens(question: string) {
   const raw = norm(question).split(" ").filter(Boolean);
@@ -82,7 +114,7 @@ export type GlobalSearch = Awaited<ReturnType<typeof globalSearch>>;
  * pour que l'assistant garde du contexte même sans correspondance.
  */
 export async function globalSearch(question: string) {
-  const words = tokens(question);
+  const words = expand(tokens(question));
 
   const [entries, forwarders, products, suppliers, folders, items] = await Promise.all([
     supabaseAdmin.from("kb_entries").select("category, title, content, tags, updated_at").eq("is_active", true).limit(1000),
@@ -95,7 +127,7 @@ export async function globalSearch(question: string) {
 
   const e = rank(entries.data ?? [], words, ["title", "tags", "category"], ["content"]);
   const f = rank(forwarders.data ?? [], words, ["name", "city"], ["notes", "departure_country", "delivery_standard", "delivery_express"]);
-  const p = rank(products.data ?? [], words, ["name", "category"], ["material", "transport_advice", "dimensions"]);
+  const p = rank(products.data ?? [], words, ["name", "name_fr", "name_en", "name_mg", "name_zh", "platform_name", "aliases", "category"], ["material", "transport_advice", "dimensions"]);
   const s = rank(suppliers.data ?? [], words, ["name", "platform"], ["notes", "shop_url"]);
   const fo = rank(folders.data ?? [], words, ["name"], []);
   const it = rank(items.data ?? [], words, ["title"], ["content"]);

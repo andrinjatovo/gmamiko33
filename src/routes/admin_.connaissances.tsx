@@ -185,11 +185,13 @@ function KnowledgeAdmin() {
 
   const quickAdd = useMutation({
     mutationFn: () => quickAddKb({ data: { adminCode: adminCode!, table, title: quickTitle, description: quickDesc } }),
-    onSuccess: () => {
+    onSuccess: (r) => {
       setQuickOpen(false);
       setQuickTitle("");
       setQuickDesc("");
       toast.success("Voarakitra — ny IA no nandamina sy naranga ny angona");
+      if (r.duplicates?.length)
+        toast.warning(`Mety ho mitovy amin'ny efa misy : ${r.duplicates.join(", ")}. Tsy nisy nofafana — hamarino raha ilaina.`, { duration: 9000 });
       invalidate();
     },
     onError: (e: Error) => toast.error(e.message),
