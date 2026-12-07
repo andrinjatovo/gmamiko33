@@ -2,9 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Ban, Check, Hourglass, Loader2, ShieldCheck, UserCheck, X } from "lucide-react";
-import { adminListStudentProfiles, adminSetBlocked, adminSetValidation } from "@/lib/student-auth.functions";
+import { adminGetAutoBlock, adminSetAutoBlock, adminListStudentProfiles, adminSetBlocked, adminSetValidation } from "@/lib/student-auth.functions";
 import { useAdminCode } from "@/hooks/use-admin-code";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/admin_/comptes")({
   head: () => ({
@@ -45,7 +46,21 @@ function AdminComptes() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const autoBlock = useQuery({
+    queryKey: ["admin-auto-block"],
+    enabled: ready && !!code,
+    queryFn: () => adminGetAutoBlock({ data: { adminCode: code! } }),
+  });
+  const setAuto = useMutation({
+    mutationFn: (enabled: boolean) => adminSetAutoBlock({ data: { adminCode: code!, enabled } }),
+    onSuccess: (r) => {
+      qc.setQueryData(["admin-auto-block"], r);
+      toast.success(r.enabled ? "Blocage automatique ACTIVÉ" : "Blocage automatique DÉSACTIVÉ");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   if (!ready) return null;
+  const autoOn = autoBlock.data?.enabled ?? true;
   const rows = data ?? [];
   const blocked = rows.filter((r) => r.blocked).length;
   const pending = rows.filter((r) => r.validation_status === "pending");
@@ -75,6 +90,50 @@ function AdminComptes() {
         <div className="flex justify-center py-12"><Loader2 className="size-6 animate-spin text-primary" /></div>
       ) : (
         <>
+          <div
+            className={`mt-6 flex items-center gap-3 rounded-2xl border p-4 ${autoOn ? "border-primary/50 bg-card" : "border-destructive/50 bg-card"}`}
+            style={{ boxShadow: "var(--shadow-card)" }}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Activer / Désactiver le blocage automatique des comptes</p>
+              <p className="text-xs text-muted-foreground">
+                Kaonty maromaro amin'ny finday iray dia sakanana ho azy rehefa ACTIVÉ.
+              </p>
+              <p className={`mt-1 text-sm font-bold ${autoOn ? "text-primary" : "text-destructive"}`}>
+                {autoBlock.isLoading ? "…" : autoOn ? "ACTIVÉ" : "DÉSACTIVÉ"}
+              </p>
+            </div>
+            <Switch
+              aria-label="Blocage automatique"
+              checked={autoOn}
+              disabled={autoBlock.isLoading || setAuto.isPending}
+              onCheckedChange={(v) => setAuto.mutate(v)}
+            />
+          </div>
+
+          <div className="mt-6 flex items-center gap-2">
+            <Ban className="size-4 text-destructive" />
+            <h2 className="font-semibold">Kaonty voasakana ({blocked})</h2>
+          </div>
+          {blocked === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Tsy misy kaonty voasakana.</p>
+          ) : (
+            <div className="mt-2 space-y-2">
+              {rows.filter((r) => r.blocked).map((r) => (
+                <div key={r.user_id} className="flex items-center gap-2 rounded-2xl border border-destructive/40 bg-card p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{r.display_name ?? r.email}</p>
+                    <p className="truncate text-xs text-muted-foreground">{r.email}</p>
+                    <p className="text-xs text-destructive">{r.block_reason}</p>
+                  </div>
+                  <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate({ userId: r.user_id, blocked: false })}>
+                    <UserCheck className="mr-1 size-4" /> Débloquer
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="mt-6 flex items-center gap-2">
             <Hourglass className="size-4 text-primary" />
             <h2 className="font-semibold">Miandry fanamarinana ({pending.length})</h2>

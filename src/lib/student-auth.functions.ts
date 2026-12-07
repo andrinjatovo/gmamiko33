@@ -9,6 +9,12 @@ function cleanHash(h: string) {
   return v.toLowerCase();
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function getAutoBlock(db: any): Promise<boolean> {
+  const { data } = await db.from("app_settings").select("value").eq("key", "auto_block_multi_device").maybeSingle();
+  return data ? data.value !== false : true;
+}
+
 /** Vérifie le téléphone + renvoie le profil. Bloque si un autre compte existe déjà sur ce téléphone. */
 async function checkDevice(userId: string, email: string, deviceHash: string) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
@@ -21,7 +27,7 @@ async function checkDevice(userId: string, email: string, deviceHash: string) {
     .neq("user_id", userId)
     .limit(1);
 
-  if (others && others.length) {
+  if (others && others.length && (await getAutoBlock(db))) {
     await db.from("student_profiles").update({ blocked: true, block_reason: MULTI }).eq("user_id", userId);
   } else {
     await db.from("student_devices").upsert({ device_hash: deviceHash, user_id: userId }, { onConflict: "device_hash,user_id", ignoreDuplicates: true });
@@ -64,6 +70,28 @@ export const setStudentName = createServerFn({ method: "POST" })
   });
 
 /* ------------------------------ Admin ------------------------------ */
+
+export const adminGetAutoBlock = createServerFn({ method: "POST" })
+  .inputValidator((d: { adminCode: string }) => d)
+  .handler(async ({ data }) => {
+    const c = await import("./content.server");
+    c.assertAdmin(data.adminCode);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    return { enabled: await getAutoBlock(db) };
+  });
+
+export const adminSetAutoBlock = createServerFn({ method: "POST" })
+  .inputValidator((d: { adminCode: string; enabled: boolean }) => ({ adminCode: String(d.adminCode), enabled: d.enabled === true }))
+  .handler(async ({ data }) => {
+    const c = await import("./content.server");
+    c.assertAdmin(data.adminCode);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { error } = await db
+      .from("app_settings")
+      .upsert({ key: "auto_block_multi_device", value: data.enabled, updated_at: new Date().toISOString() });
+    if (error) throw new Error(error.message);
+    return { enabled: data.enabled };
+  });
 
 export const adminListStudentProfiles = createServerFn({ method: "POST" })
   .inputValidator((d: { adminCode: string }) => d)
