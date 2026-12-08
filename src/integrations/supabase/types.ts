@@ -469,6 +469,37 @@ export type Database = {
         }
         Relationships: []
       }
+      knowledge_search_index: {
+        Row: {
+          content_hash: string
+          embedding: number[]
+          indexed_at: string
+          model: string
+          source_id: string
+          source_key: string
+          source_table: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_hash: string
+          embedding: number[]
+          indexed_at?: string
+          model: string
+          source_id: string
+          source_key: string
+          source_table: string
+        }
+        Update: {
+          content_hash?: string
+          embedding?: number[]
+          indexed_at?: string
+          model?: string
+          source_id?: string
+          source_key?: string
+          source_table?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           author_name: string
@@ -895,6 +926,18 @@ export type Database = {
           p_id: string
         }
         Returns: undefined
+      }
+      search_knowledge_vectors: {
+        Args: {
+          query_embedding: number[]
+          query_model: string
+          result_limit?: number
+        }
+        Returns: {
+          similarity: number
+          source_id: string
+          source_table: string
+        }[]
       }
       verify_password_reset: {
         Args: { p_email: string; p_grant: string; p_hash: string }

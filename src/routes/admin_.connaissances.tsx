@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BrainCircuit, Loader2, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteKb, fetchKb, quickAddKb, saveKb } from "@/lib/kb.functions";
+import { reindexKnowledge, deleteKb, fetchKb, quickAddKb, saveKb } from "@/lib/kb.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -197,6 +197,23 @@ function KnowledgeAdmin() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const reindex = useMutation({
+    mutationFn: async () => {
+      let indexed = 0;
+      for (const t of Object.keys(SCHEMAS) as Table[]) {
+        let offset = 0;
+        while (true) {
+          const r = await reindexKnowledge({ data: { adminCode: adminCode!, table: t, offset } });
+          indexed += r.indexed;
+          if (r.done) break;
+          offset = r.nextOffset;
+        }
+      }
+      return indexed;
+    },
+    onSuccess: (n) => toast.success(`Index IA nohavaozina : ${n} fiches. Tsy nisy angona nosoloina.`),
+    onError: (e: Error) => toast.error(e.message),
+  });
   const rows = (data ?? []) as Row[];
 
   return (
@@ -215,6 +232,14 @@ function KnowledgeAdmin() {
         </div>
       </div>
 
+      <div className="mt-5 rounded-2xl border border-border bg-card p-4">
+        <p className="text-sm font-semibold">Fikarohana IA • sokajy rehetra</p>
+        <p className="mt-1 text-sm text-muted-foreground">Mahita hevitra mifandraika na dia teny na sokajy hafa aza. Ny angona taloha dia tsy ovaina.</p>
+        <Button className="mt-3" variant="outline" disabled={reindex.isPending} onClick={() => reindex.mutate()}>
+          {reindex.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Sparkles className="mr-2 size-4" />}
+          {reindex.isPending ? "Manavao index IA…" : "Havaozy ny index IA"}
+        </Button>
+      </div>
       <Tabs value={table} onValueChange={(v) => setTable(v as Table)} className="mt-5">
         <TabsList className="grid w-full grid-cols-4">
           {(Object.keys(SCHEMAS) as Table[]).map((t) => (

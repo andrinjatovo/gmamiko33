@@ -40,3 +40,15 @@ export const deleteKb = createServerFn({ method: "POST" })
     await kbDelete(data.table, data.id);
     return { ok: true };
   });
+
+export const reindexKnowledge = createServerFn({ method: "POST" })
+  .inputValidator((d: { adminCode: string; table: Table; offset: number }) => {
+    if (!["kb_entries","kb_products","kb_suppliers","forwarders"].includes(d.table)) throw new Error("Catégorie inconnue.");
+    return { ...d, offset: Math.max(0, Math.floor(Number(d.offset) || 0)) };
+  })
+  .handler(async ({ data }) => {
+    const c = await import("./content.server");
+    c.assertAdmin(data.adminCode);
+    const m = await import("./knowledge-index.server");
+    return m.indexKnowledgeBatch(data.table, data.offset);
+  });

@@ -38,7 +38,7 @@ const SYNONYMS: string[][] = [
   ["fandoavam","paiement","payer","payment","pay","alipay","付款","fukuan"],
   ["bateria","batterie","battery","pile","电池","dianchi"],
   ["ranoka","liquide","liquid","液体","yeti"],
-  ["mora","fragile","vaky","易碎","yisui"],
+  ["fragile","vaky","易碎","yisui"],
   ["haingon","cosmetique","cosmetiques","beaute","makeup","化妆品","huazhuangpin"],
   ["kilalao","jouet","jouets","toy","toys","玩具","wanju"],
 ];
@@ -117,7 +117,7 @@ export async function globalSearch(question: string) {
   const words = expand(tokens(question));
 
   const [entries, forwarders, products, suppliers, folders, items] = await Promise.all([
-    supabaseAdmin.from("kb_entries").select("category, title, content, tags, updated_at").eq("is_active", true).limit(1000),
+    supabaseAdmin.from("kb_entries").select("id, category, title, content, tags, updated_at").eq("is_active", true).limit(1000),
     supabaseAdmin.from("forwarders").select("*").eq("is_active", true).limit(200),
     supabaseAdmin.from("kb_products").select("*").limit(1000),
     supabaseAdmin.from("kb_suppliers").select("*").limit(500),
@@ -125,15 +125,36 @@ export async function globalSearch(question: string) {
     supabaseAdmin.from("items").select("title, content, type, block_id").in("type", ["text", "link"]).limit(800),
   ]);
 
-  const e = rank(entries.data ?? [], words, ["title", "tags", "category"], ["content"]);
-  const f = rank(forwarders.data ?? [], words, ["name", "city"], ["notes", "departure_country", "delivery_standard", "delivery_express"]);
-  const p = rank(products.data ?? [], words, ["name", "name_fr", "name_en", "name_mg", "name_zh", "platform_name", "aliases", "category"], ["material", "transport_advice", "dimensions"]);
-  const s = rank(suppliers.data ?? [], words, ["name", "platform"], ["notes", "shop_url"]);
+  let semantic: { source_table: string; source_id: string; similarity: number }[] = [];
+  let semanticWarning: string | null = null;
+  try {
+    const m = await import("./knowledge-index.server");
+    semantic = await m.semanticMatches(question);
+  } catch (error) {
+    console.warn("Semantic knowledge search unavailable", error instanceof Error ? error.message : "unknown");
+    semanticWarning = "Fikarohana IA tsy mandeha amin'izao. Mots-clés ihany no nampiasaina.";
+  }
+  function hybrid<T extends Record<string, unknown>>(rows: T[], table: string, strong: (keyof T)[], weak: (keyof T)[]) {
+    const lexical = rank(rows, words, strong, weak);
+    const map = new Map(lexical.map((r) => [String(r.row["id"]), r]));
+    for (const match of semantic.filter((m) => m.source_table === table)) {
+      const row = rows.find((r) => r["id"] === match.source_id);
+      if (!row) continue;
+      const old = map.get(match.source_id);
+      map.set(match.source_id, { row, score: (old?.score ?? 0) + match.similarity * 8, strong: old?.strong ?? false });
+    }
+    return Array.from(map.values()).sort((a,b) => b.score-a.score);
+  }
+  const e = hybrid(entries.data ?? [], "kb_entries", ["title", "tags", "category"], ["content"]);
+  const f = hybrid(forwarders.data ?? [], "forwarders", ["name", "city"], ["notes", "departure_country", "delivery_standard", "delivery_express"]);
+  const p = hybrid(products.data ?? [], "kb_products", ["name", "name_fr", "name_en", "name_mg", "name_zh", "platform_name", "aliases", "category"], ["material", "transport_advice", "dimensions"]);
+  const s = hybrid(suppliers.data ?? [], "kb_suppliers", ["name", "platform"], ["notes", "shop_url"]);
   const fo = rank(folders.data ?? [], words, ["name"], []);
   const it = rank(items.data ?? [], words, ["title"], ["content"]);
 
   return {
     words,
+    semanticWarning,
     entries: e,
     forwarders: f,
     products: p,

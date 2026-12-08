@@ -57,29 +57,15 @@ type WebResult = { name?: string; platform?: string; url?: string; location?: st
  * les URL invalides sont écartées, et un échec est signalé, jamais masqué.
  */
 async function externalSearch(query: string, scope: SupplierScope): Promise<SupplierCard[]> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("Clé IA tsy hita.");
-  const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
-  const { streamText } = await import("ai");
-  const gateway = createOpenAICompatible({
-    name: "lovable",
-    baseURL: "https://ai.gateway.lovable.dev/v1",
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: (input, init) => {
-      const body = JSON.parse(String(init?.body));
-      body.tools = [...(body.tools ?? []), { type: "google_search" }];
-      return fetch(input, { ...init, body: JSON.stringify(body) });
-    },
-  });
+  const { gatewayText } = await import("./gateway-text.server");
+  const { fetchPage } = await import("./urlfetch.server");
   const scopeHint =
     scope === "local"
       ? "à Madagascar uniquement"
       : scope === "foreign"
         ? "en Chine / sur les plateformes chinoises uniquement"
         : "à Madagascar et en Chine";
-  const result = streamText({
-    model: gateway("google/gemini-3.6-flash"),
-    system: `Tu es le moteur de recherche fournisseurs de GMAMIKO33 (importation Chine → Madagascar).
+  const text = await gatewayText([{ role: "system", content: `Tu es le moteur de recherche fournisseurs de GMAMIKO33 (importation Chine → Madagascar).
 Utilise Google Search pour trouver de VRAIS fournisseurs, boutiques, pages Facebook/Instagram ou produits ${scopeHint}, correspondant à la recherche de l'étudiant.
 Réponds UNIQUEMENT en JSON valide (sans markdown) :
 {"results":[{"name":"...","platform":"Facebook/Instagram/1688/...","url":"https://...","location":"...","description":"..."}]}
@@ -87,10 +73,7 @@ RÈGLES ABSOLUES :
 - Ne liste QUE des résultats réellement trouvés par la recherche Google, avec leur vrai lien direct.
 - N'invente JAMAIS une boutique, une page, un produit, un avis ou un lien.
 - Si la recherche ne donne rien de pertinent, renvoie {"results":[]}.
-- Descriptions en malagasy simple. Maximum 8 résultats.`,
-    prompt: query,
-  });
-  const text = await result.text;
+- Descriptions en malagasy simple. Maximum 8 résultats.` }, { role: "user", content: query }], true);
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return [];
   const parsed = JSON.parse(m[0]) as { results?: WebResult[] };
@@ -111,16 +94,19 @@ RÈGLES ABSOLUES :
         /* lien invalide écarté */
       }
     }
+    if (!url) continue;
+    const verified = await fetchPage(url);
+    if (!verified.ok) continue;
     out.push({
       ref: 0,
       kind: "web",
-      name,
-      subtitle: typeof r.description === "string" ? stripTags(r.description).slice(0, 300) : null,
+      name: verified.title || name,
+      subtitle: stripTags(verified.text).slice(0, 300),
       location: typeof r.location === "string" ? r.location.slice(0, 80) : null,
       platform: [r.platform, host].filter(Boolean).join(" · ") || null,
       url,
       notes: null,
-      source: `Internet — Google Search${host ? ` (${host})` : ""}`,
+      source: `Internet — pejy novakiana • Google Search${host ? ` (${host})` : ""}`,
       reliability: null,
       why: null,
       advice: null,

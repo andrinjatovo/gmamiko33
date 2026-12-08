@@ -98,11 +98,22 @@ export async function kbSave(table: Table, id: string | null, values: Record<str
   };
   const { error } = id ? await client.update(values).eq("id", id) : await client.insert(values);
   if (error) throw new Error(error.message);
+  // Index changed rows after a successful explicit Admin save; index failure never loses the saved record.
+  try {
+    const { indexKnowledgeBatch } = await import("./knowledge-index.server");
+    for (let offset = 0; offset < 2000; offset += 16) {
+      const result = await indexKnowledgeBatch(table, offset);
+      if (result.done) break;
+    }
+  } catch (e) {
+    console.warn("Knowledge saved; semantic indexing deferred", e instanceof Error ? e.message : "unknown");
+  }
 }
 
 export async function kbDelete(table: Table, id: string) {
   const { error } = await supabaseAdmin.from(table).delete().eq("id", id);
   if (error) throw new Error(error.message);
+  await supabaseAdmin.from("knowledge_search_index").delete().eq("source_key", `${table}:${id}`);
 }
 
 /**
@@ -116,6 +127,8 @@ export async function buildKnowledgeContext(question: string) {
   const r = await globalSearch(question);
 
   const sections: string[] = [];
+  if (r.semanticWarning) sections.push(`## État de la recherche
+${r.semanticWarning}`);
 
   const matchedEntries = r.entries.slice(0, 30);
   const matchedForwarders = r.forwarders.slice(0, 15);

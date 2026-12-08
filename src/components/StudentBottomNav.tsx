@@ -19,7 +19,7 @@ export function StudentBottomNav() {
   if (/^\/etudiant\/assistant\/.+/.test(path)) return null;
   return (
     <>
-      <div className="h-20" aria-hidden />
+      <div className="h-24" aria-hidden />
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <ul className="mx-auto grid max-w-3xl grid-cols-5">
           {ITEMS.map(({ to, label, fr, icon: Icon, match }) => {
@@ -28,12 +28,13 @@ export function StudentBottomNav() {
               <li key={to}>
                 <Link
                   to={to}
-                  className={`pressable flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium ${active ? "text-primary" : "text-muted-foreground"}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`pressable flex flex-col items-center gap-1 py-2.5 min-w-0 text-[11px] font-medium ${active ? "text-primary" : "text-muted-foreground"}`}
                 >
                   <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-primary/15" : ""}`}>
                     <Icon className="size-5" />
                   </span>
-                  <span className="truncate">{lang === "fr" ? fr : label}</span>
+                  <span className="max-w-full px-0.5 text-center leading-tight">{lang === "fr" ? fr : label}</span>
                 </Link>
               </li>
             );

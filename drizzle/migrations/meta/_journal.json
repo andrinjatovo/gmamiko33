@@ -43,6 +43,13 @@
       "when": 1796613186428,
       "tag": "0005_app_settings_auto_block",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796706347371,
+      "tag": "0006_knowledge_semantic_index",
+      "breakpoints": true
     }
   ]
 }
