@@ -91,23 +91,25 @@ export async function kbList(table: Table, search = "") {
 }
 
 export async function kbSave(table: Table, id: string | null, values: Record<string, unknown>) {
-  // Les colonnes varient selon la table : on contourne l'union de types générée.
+  // Preserve the existing heterogeneous-table save contract while returning the saved row ID.
+  type Saved = { data: { id: string } | null; error: { message: string } | null };
   const client = supabaseAdmin.from(table) as unknown as {
-    update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: { message: string } | null }> };
-    insert: (v: Record<string, unknown>) => Promise<{ error: { message: string } | null }>;
+    update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => { select: (c: string) => { single: () => Promise<Saved> } } };
+    insert: (v: Record<string, unknown>) => { select: (c: string) => { single: () => Promise<Saved> } };
   };
-  const { error } = id ? await client.update(values).eq("id", id) : await client.insert(values);
+  const { data: saved, error } = id
+    ? await client.update(values).eq("id", id).select("id").single()
+    : await client.insert(values).select("id").single();
   if (error) throw new Error(error.message);
-  // Index changed rows after a successful explicit Admin save; index failure never loses the saved record.
+  let indexWarning: string | null = null;
   try {
     const { indexKnowledgeBatch } = await import("./knowledge-index.server");
-    for (let offset = 0; offset < 2000; offset += 16) {
-      const result = await indexKnowledgeBatch(table, offset);
-      if (result.done) break;
-    }
+    if (saved) await indexKnowledgeBatch(table, 0, saved.id);
   } catch (e) {
     console.warn("Knowledge saved; semantic indexing deferred", e instanceof Error ? e.message : "unknown");
+    indexWarning = "Voatahiry ny fiche, fa tsy nohavaozina ny index IA. Tsindrio Havaozy ny index IA.";
   }
+  return { indexWarning };
 }
 
 export async function kbDelete(table: Table, id: string) {
@@ -327,8 +329,8 @@ Règles :
   const raw = await runModel(system, `TITRE : ${t}\n\nDESCRIPTION :\n${d}`);
   const values = buildQuickValues(table, t, d, parseAiJson(raw));
   const duplicates = await findDuplicates(table, String(values["title"] ?? values["name"] ?? t));
-  await kbSave(table, null, values);
-  return { ok: true, duplicates };
+  const saved = await kbSave(table, null, values);
+  return { ok: true, duplicates, indexWarning: saved.indexWarning };
 }
 
 
@@ -348,5 +350,16 @@ async function findDuplicates(table: Table, label: string) {
     const common = ws.filter((w) => target.has(w)).length;
     if (norm(name) === norm(label) || common / Math.max(ws.length, target.size) >= 0.75) out.push(name);
   }
+  try {
+    const { semanticMatches } = await import("./knowledge-index.server");
+    const matches = (await semanticMatches(label)).filter((r) => r.source_table === table && r.similarity >= 0.9);
+    if (matches.length) {
+      const { data: related } = await supabaseAdmin.from(table).select(table === "kb_entries" ? "title" : "name").in("id",matches.map((m) => m.source_id));
+      for (const r of related ?? []) {
+        const name = "title" in r ? String(r.title) : "name" in r ? String(r.name) : "";
+        if (name && !out.includes(name)) out.push(name);
+      }
+    }
+  } catch { /* exact-name checks still work if semantic service is unavailable */ }
   return out.slice(0, 5);
 }

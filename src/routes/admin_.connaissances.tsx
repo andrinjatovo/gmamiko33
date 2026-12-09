@@ -169,9 +169,10 @@ function KnowledgeAdmin() {
         data: { adminCode: adminCode!, table, ...(id ? { id: String(id) } : {}), values: rest },
       });
     },
-    onSuccess: () => {
+    onSuccess: (r) => {
       setEditing(null);
       toast.success("Enregistré");
+      if (r.indexWarning) toast.warning(r.indexWarning);
       invalidate();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -190,6 +191,7 @@ function KnowledgeAdmin() {
       setQuickTitle("");
       setQuickDesc("");
       toast.success("Voarakitra — ny IA no nandamina sy naranga ny angona");
+      if (r.indexWarning) toast.warning(r.indexWarning, { duration: 9000 });
       if (r.duplicates?.length)
         toast.warning(`Mety ho mitovy amin'ny efa misy : ${r.duplicates.join(", ")}. Tsy nisy nofafana — hamarino raha ilaina.`, { duration: 9000 });
       invalidate();

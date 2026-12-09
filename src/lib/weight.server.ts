@@ -1,6 +1,6 @@
 // Recherche multilingue Poids & Volume (serveur uniquement).
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { norm } from "./search.server";
+import { norm, expand } from "./search.server";
 
 const NAME_FIELDS = ["name", "name_fr", "name_en", "name_mg", "name_zh", "platform_name", "aliases", "category"] as const;
 
@@ -35,7 +35,7 @@ function score(text: string, q: string, words: string[]) {
 export async function searchWeightVolume(query: string) {
   const q = norm(query).slice(0, 120);
   if (!q) return [];
-  const words = q.split(" ").filter((w) => w.length >= 2);
+  const words = expand(q.split(" ").filter((w) => w.length >= 2));
   const { data, error } = await supabaseAdmin.from("kb_products").select("*").limit(2000);
   if (error) throw new Error(error.message);
   return (data ?? [])

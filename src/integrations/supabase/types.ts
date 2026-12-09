@@ -475,6 +475,7 @@ export type Database = {
           embedding: number[]
           indexed_at: string
           model: string
+          related_sources: string[]
           source_id: string
           source_key: string
           source_table: string
@@ -485,6 +486,7 @@ export type Database = {
           embedding: number[]
           indexed_at?: string
           model: string
+          related_sources?: string[]
           source_id: string
           source_key: string
           source_table: string
@@ -494,6 +496,7 @@ export type Database = {
           embedding?: number[]
           indexed_at?: string
           model?: string
+          related_sources?: string[]
           source_id?: string
           source_key?: string
           source_table?: string

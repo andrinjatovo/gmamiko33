@@ -1,0 +1,1 @@
+ALTER TABLE public.knowledge_search_index ADD COLUMN related_sources text[] NOT NULL DEFAULT '{}'::text[];

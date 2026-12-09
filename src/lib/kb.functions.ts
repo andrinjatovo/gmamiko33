@@ -17,8 +17,8 @@ export const saveKb = createServerFn({ method: "POST" })
     const c = await import("./content.server");
     c.assertAdmin(data.adminCode);
     const { kbSave } = await import("./kb.server");
-    await kbSave(data.table, data.id ?? null, data.values);
-    return { ok: true };
+    const result = await kbSave(data.table, data.id ?? null, data.values);
+    return { ok: true, ...result };
   });
 
 /** Ajout simplifié : titre + description, l'IA structure et classe l'information. */

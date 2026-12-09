@@ -112,6 +112,7 @@ RÈGLES ABSOLUES :
       advice: null,
     });
   }
+  if (!out.length) throw new Error("Tsy nisy pejy externe azo novakiana sy nohamarinina. Facebook/Instagram na boutiques mety mila connexion na manakana ny lecture.");
   return out;
 }
 

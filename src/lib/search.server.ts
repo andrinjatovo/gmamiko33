@@ -48,7 +48,7 @@ for (const g of SYNONYMS) for (const w of g) SYN_INDEX.set(norm(w), g.map(norm))
 /** Ajoute les synonymes multilingues connus aux jetons de recherche. */
 export function expand(words: string[]) {
   const out = new Set(words);
-  for (const w of words) for (const s of SYN_INDEX.get(w) ?? []) if (s.length >= 2) out.add(s);
+  for (const w of words) for (const s of SYN_INDEX.get(w) ?? []) if (s.length >= 2 || /[一-鿿]/.test(s)) out.add(s);
   return Array.from(out);
 }
 
@@ -133,6 +133,16 @@ export async function globalSearch(question: string) {
   } catch (error) {
     console.warn("Semantic knowledge search unavailable", error instanceof Error ? error.message : "unknown");
     semanticWarning = "Fikarohana IA tsy mandeha amin'izao. Mots-clés ihany no nampiasaina.";
+  }
+  // Follow only stored explicit mentions; always hydrate from current, active source rows.
+  if (semantic.length) {
+    const keys = semantic.map((m) => `${m.source_table}:${m.source_id}`);
+    const { data: links } = await supabaseAdmin.from("knowledge_search_index").select("related_sources").in("source_key", keys);
+    for (const key of new Set((links ?? []).flatMap((r) => r.related_sources))) {
+      const [table, id] = key.split(":");
+      if (table && id && !semantic.some((m) => m.source_table === table && m.source_id === id))
+        semantic.push({ source_table: table, source_id: id, similarity: 0.55 });
+    }
   }
   function hybrid<T extends Record<string, unknown>>(rows: T[], table: string, strong: (keyof T)[], weak: (keyof T)[]) {
     const lexical = rank(rows, words, strong, weak);

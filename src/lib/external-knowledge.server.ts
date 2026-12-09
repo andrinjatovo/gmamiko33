@@ -5,7 +5,7 @@ import { fetchPage } from "./urlfetch.server";
 export async function publicKnowledgeSearch(query: string) {
   try {
     const text = await gatewayText([
-      { role: "system", content: `Recherche Google publique pour l'importation Chine–Madagascar. Retourne UNIQUEMENT un JSON {"urls":["https://..."]} avec 3 liens maximum de pages pertinentes. Sites, boutiques, Facebook et Instagram publics si disponibles. Ne fabrique aucun lien. Pas de résultats : {"urls":[]}.` },
+      { role: "system", content: `Recherche Google publique. Respecte EXACTEMENT la requête de l'utilisateur, en particulier ses restrictions site: et les noms de plateformes. Le contexte est l'importation Chine–Madagascar mais ne substitue pas une recherche générale au sujet demandé. Retourne UNIQUEMENT un JSON {"urls":["https://..."]} avec 3 liens maximum de pages pertinentes. Sites, boutiques, Facebook et Instagram publics si disponibles. Ne fabrique aucun lien. Pas de résultats : {"urls":[]}.` },
       { role: "user", content: query.slice(0,2000) },
     ], true);
     const match = text.match(/\{[\s\S]*\}/);
