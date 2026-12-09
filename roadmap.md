@@ -1,6 +1,6 @@
 # Refonte GASIKARA MAMIKO
-- [ ] Illustration d'accueil originale et lisibilité commune des interfaces.
-- [ ] Recherche sémantique transversale et index durable, synonymes et relations.
-- [ ] Assistant contextualisé, sources externes vérifiables, distinction des estimations.
-- [ ] Structuration Admin et détection des doublons sans remplacement.
-- [ ] Tests des règles de recherche, données réelles et affichage mobile/ordinateur.
+- [x] Illustration d'accueil originale et lisibilité commune des interfaces.
+- [x] Recherche transversale par sens, synonymes et relations explicites.
+- [x] Assistant contextualisé et sources externes uniquement après lecture réelle.
+- [x] Signalement des doublons sans remplacement.
+- [x] Tests des règles, des données indexées et affichage téléphone/ordinateur.
