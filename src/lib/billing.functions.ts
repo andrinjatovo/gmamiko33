@@ -26,8 +26,7 @@ export const sendPaymentRequest = createServerFn({ method: "POST" })
   .inputValidator((d: { studentName: string; planId: PlanId; proofPath: string }) => d)
   .handler(async ({ data }) => {
     const m = await import("./billing.server");
-    await m.submitPaymentRequest(data.studentName, data.planId, data.proofPath);
-    return { ok: true };
+    return m.submitPaymentRequest(data.studentName, data.planId, data.proofPath);
   });
 
 /* --------------------------------- Admin -------------------------------- */

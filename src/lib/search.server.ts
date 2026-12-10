@@ -41,6 +41,9 @@ const SYNONYMS: string[][] = [
   ["fragile","vaky","易碎","yisui"],
   ["haingon","cosmetique","cosmetiques","beaute","makeup","化妆品","huazhuangpin"],
   ["kilalao","jouet","jouets","toy","toys","玩具","wanju"],
+  ["tariby","cable","cables","câble","fil","electrique","électrique","电线","电缆","dianlan","charging cable","data cable"],
+  ["chargeur","charger","chargement","充电","充电器","chongdianqi"],
+  ["hdmi","type-c","type c","usb-c","usb c","数据线"],
 ];
 const SYN_INDEX = new Map<string, string[]>();
 for (const g of SYNONYMS) for (const w of g) SYN_INDEX.set(norm(w), g.map(norm));

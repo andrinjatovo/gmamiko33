@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, LogIn, Plane, Search, Ship, Sparkles } from "lucide-react";
-import { searchWeight, estimateWeight } from "@/lib/weight.functions";
+import { ArrowLeft, BookOpen, Loader2, LogIn, Plane, Search, Ship } from "lucide-react";
+import { searchWeight } from "@/lib/weight.functions";
 import { getStudentSession } from "@/lib/student-auth.functions";
 import { getDeviceHash } from "@/lib/device-id";
 import { useLang } from "@/hooks/use-lang";
@@ -25,61 +25,72 @@ export const Route = createFileRoute("/etudiant_/lanja")({
   component: WeightSearch,
 });
 
-type Result = Awaited<ReturnType<typeof searchWeight>>[number];
-type Est = Awaited<ReturnType<typeof estimateWeight>>;
+type SearchResponse = Awaited<ReturnType<typeof searchWeight>>;
+type Result = SearchResponse["results"][number];
 
 const fmt = (n: number, d = 2) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
 
 function Status({ kind }: { kind: "real" | "est" | "none" }) {
   const { t } = useLang();
   const map = {
-    real: ["✅", t("MARINA / VOAMARINA", "RÉEL / VÉRIFIÉ"), "text-mada"],
+    real: ["✅", t("ANGONA MARINA", "DONNÉE RÉELLE"), "text-mada"],
     est: ["⚠️", t("VINAVINA IA", "ESTIMATION IA"), "text-primary"],
-    none: ["❌", t("TSY MISY", "NON DISPONIBLE"), "text-muted-foreground"],
+    none: ["❌", t("TSY MISY NY VAOVAO", "INFORMATION NON DISPONIBLE"), "text-muted-foreground"],
   } as const;
-  const [i, l, c] = map[kind];
-  return <span className={`text-xs font-bold ${c}`}>{i} {l}</span>;
+  const [icon, label, color] = map[kind];
+  return <span className={`text-xs font-bold ${color}`}>{icon} {label}</span>;
 }
 
-function Block({ air, real, est, onEstimate, loading }: { air: boolean; real: Result | null; est: Est | null; onEstimate: () => void; loading: boolean }) {
+function TransportBlock({ result, air }: { result: Result; air: boolean }) {
   const { t } = useLang();
-  const realVal = air ? real?.weightKg : real?.volumeCm3;
-  const estVal = air ? est?.weightKg : est?.volumeCm3;
+  const realValue = air ? result.weightKg : result.volumeCm3;
+  const estimatedValue = air ? result.estimate?.weightKg : result.estimate?.volumeCm3;
+  const value = realValue ?? estimatedValue ?? null;
+  const cost = air ? result.airCostAr : result.seaCostUsd;
+  const delay = air ? result.airDelay : result.seaDelay;
+  const rate = air ? result.airRateArKg : result.seaRateUsdM3;
   const Icon = air ? Plane : Ship;
+  const kind = realValue != null ? "real" : estimatedValue != null ? "est" : "none";
+
   return (
     <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-      <h3 className="mb-2 flex items-center gap-2 font-semibold">
+      <h3 className="mb-3 flex items-center gap-2 font-semibold">
         <Icon className="size-5 text-primary" />
         {air ? t("FIARAMANIDINA — LANJA (KG)", "AVION — POIDS (KG)") : t("SAMBO — VOLUME (CM³ / M³)", "MARITIME — VOLUME (CM³ / M³)")}
       </h3>
-      {realVal != null ? (
-        <div className="space-y-1">
-          <Status kind="real" />
-          <p className="text-2xl font-bold">
-            {air ? `${fmt(realVal)} kg` : `${fmt(realVal, 0)} cm³ · ${fmt(realVal / 1e6, 4)} m³`}
-          </p>
-          {!air && real?.dims && <p className="text-sm text-muted-foreground">{real.dims.l} × {real.dims.w} × {real.dims.h} cm</p>}
-        </div>
+      <Status kind={kind} />
+      {value != null ? (
+        <p className="mt-1 text-2xl font-bold">
+          {air ? `${fmt(value)} kg` : `${fmt(value, 0)} cm³ · ${fmt(value / 1e6, 4)} m³`}
+        </p>
       ) : (
-        <div className="space-y-2">
-          <Status kind={estVal != null ? "est" : "none"} />
-          <p className="text-sm text-muted-foreground">
-            {t("Tsy misy angona marina ao amin'ny base de connaissances.", "Donnée réelle non disponible dans la base de connaissances.")}
-          </p>
-          {!air && real?.dimensionsText && <p className="text-sm">{t("Habe voasoratra", "Dimensions notées")} : {real.dimensionsText}</p>}
-          {estVal != null ? (
-            <p className="rounded-lg bg-primary/10 p-2 text-sm font-semibold text-primary">
-              {t("VINAVINA IA", "ESTIMATION IA")} : {air ? `${t("eo ho eo", "environ")} ${fmt(estVal)} kg` : `${t("eo ho eo", "environ")} ${fmt(estVal, 0)} cm³ / ${fmt(estVal / 1e6, 4)} m³`}
-              {!air && est?.dims && <span className="block font-normal">{est.dims.l} × {est.dims.w} × {est.dims.h} cm</span>}
-            </p>
-          ) : (
-            <Button size="sm" variant="secondary" onClick={onEstimate} disabled={loading}>
-              {loading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              {t("Angataho vinavina IA", "Demander une estimation IA")}
-            </Button>
-          )}
-        </div>
+        <p className="mt-2 text-sm text-muted-foreground">{t("Tsy misy lanja na volume voatahiry na vinavina azo ampiasaina.", "Aucun poids ou volume enregistré, ni estimation disponible.")}</p>
       )}
+      {!air && !result.dims && result.dimensionsText ? (
+        <p className="mt-1 text-sm text-muted-foreground">{t("Habe voasoratra", "Dimensions notées")} : {result.dimensionsText}</p>
+      ) : null}
+      {!air && (result.dims ?? result.estimate?.dims) ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {(result.dims ?? result.estimate?.dims)!.l} × {(result.dims ?? result.estimate?.dims)!.w} × {(result.dims ?? result.estimate?.dims)!.h} cm
+        </p>
+      ) : null}
+
+      <div className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
+        <p className="font-medium">E-SOA — {t("tarif voatahiry", "tarif enregistré")}</p>
+        <p className="text-muted-foreground">
+          {rate != null
+            ? air ? `${fmt(rate, 0)} Ar/kg` : `${fmt(rate, 0)} USD/m³`
+            : t("Tarif : TSY MISY", "Tarif : INFORMATION NON DISPONIBLE")}
+        </p>
+        <p className="font-semibold text-primary">
+          {cost != null
+            ? `${t("Sarany kajiana", "Frais calculés")} : ${air ? `${fmt(cost, 0)} Ar` : `${fmt(cost)} USD`}`
+            : t("Sarany : TSY MISY", "Frais : INFORMATION NON DISPONIBLE")}
+        </p>
+        <p className="text-muted-foreground">
+          {delay ? `${t("Fe-potoana", "Délai")} : ${delay}` : `${t("Fe-potoana", "Délai")} : ${t("TSY MISY", "INFORMATION NON DISPONIBLE")}`}
+        </p>
+      </div>
     </section>
   );
 }
@@ -87,15 +98,13 @@ function Block({ air, real, est, onEstimate, loading }: { air: boolean; real: Re
 function WeightSearch() {
   const { t } = useLang();
   const qc = useQueryClient();
+  const inFlight = useRef(false);
   const [me, setMe] = useState<string | null>(null);
   const [meLoading, setMeLoading] = useState(true);
   const [paywall, setPaywall] = useState(false);
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<Result[] | null>(null);
-  const [sel, setSel] = useState<Result | null>(null);
-  const [est, setEst] = useState<Est | null>(null);
+  const [response, setResponse] = useState<SearchResponse | null>(null);
   const [busy, setBusy] = useState(false);
-  const [estBusy, setEstBusy] = useState(false);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -105,47 +114,35 @@ function WeightSearch() {
       .finally(() => setMeLoading(false));
   }, []);
 
-  const handleErr = (x: unknown) => {
-    if (isPaywallError(x)) {
+  const handleErr = (error: unknown) => {
+    if (isPaywallError(error)) {
       setErr("");
       setPaywall(true);
-    } else setErr(x instanceof Error ? x.message : "Erreur");
+    } else setErr(error instanceof Error ? error.message : "Erreur");
   };
 
-  const refreshCredits = () => {
-    if (me) qc.invalidateQueries({ queryKey: ["my-account", me] });
-  };
-
-  const run = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!q.trim()) return;
-    setBusy(true); setErr(""); setEst(null);
+  const run = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (!q.trim() || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setErr("");
+    setResponse(null);
+    const requestId = crypto.randomUUID();
     try {
-      const r = await searchWeight({ data: { query: q } });
-      setResults(r); setSel(r[0] ?? null);
-      refreshCredits();
-    } catch (x) { handleErr(x); }
-    finally { setBusy(false); }
-  };
-
-  const estimate = async () => {
-    setEstBusy(true); setErr("");
-    try {
-      setEst(await estimateWeight({ data: { product: sel?.name ?? q } }));
-      refreshCredits();
+      const result = await searchWeight({ data: { query: q, requestId } });
+      setResponse(result);
+      if (me) qc.invalidateQueries({ queryKey: ["my-account", me] });
+    } catch (error) {
+      handleErr(error);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
     }
-    catch (x) { handleErr(x); }
-    finally { setEstBusy(false); }
   };
-
-  const searched = results !== null;
 
   if (meLoading)
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="size-7 animate-spin text-primary" />
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center"><Loader2 className="size-7 animate-spin text-primary" /></div>;
 
   if (!me)
     return (
@@ -153,71 +150,75 @@ function WeightSearch() {
         <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center" style={{ boxShadow: "var(--shadow-card)" }}>
           <LogIn className="mx-auto mb-3 size-8 text-primary" />
           <h1 className="text-lg font-semibold">{t("Midira aloha", "Connectez-vous d'abord")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("Mila kaonty mpianatra ny fikarohana Lanja & Volume (1 crédit isaky ny fikarohana).", "La recherche Poids & Volume nécessite un compte étudiant (1 crédit par recherche).")}
-          </p>
-          <Button asChild className="mt-4 w-full">
-            <Link to="/etudiant">{t("Ho any amin'ny sehatry mpianatra", "Aller à l'espace étudiant")}</Link>
-          </Button>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Mila kaonty mpianatra ny fikarohana Lanja & Volume.", "La recherche Poids & Volume nécessite un compte étudiant.")}</p>
+          <Button asChild className="mt-4 w-full"><Link to="/etudiant">{t("Ho any amin'ny sehatry mpianatra", "Aller à l'espace étudiant")}</Link></Button>
         </div>
       </main>
     );
 
+  const results = response?.results ?? [];
+  const chargeLabel = response?.charge === "credit"
+    ? t("1 crédit no nesorina.", "1 crédit débité.")
+    : response?.charge === "free_estimate"
+      ? t("Maimaim-poana ity fikarohana vinavina ity.", "Cette recherche avec estimation est gratuite.")
+      : response?.charge === "duplicate"
+        ? t("Tsy nisy crédit nesorina indray.", "Aucun nouveau crédit débité pour cette recherche.")
+        : t("Tsy nisy crédit nesorina.", "Aucun crédit débité.");
+
   return (
-    <main className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-28 pt-5">
+    <main className="mx-auto min-h-screen w-full max-w-4xl px-4 pb-28 pt-5">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <Link to="/etudiant" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <ArrowLeft className="size-4" /> {t("Sehatry mpianatra", "Espace étudiant")}
-        </Link>
+        <Link to="/etudiant" className="inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="size-4" /> {t("Sehatry mpianatra", "Espace étudiant")}</Link>
         <CreditBadge studentName={me} onClick={() => setPaywall(true)} />
       </div>
-      {me && <PaywallDialog studentName={me} open={paywall} onOpenChange={setPaywall} />}
+      <PaywallDialog studentName={me} open={paywall} onOpenChange={setPaywall} />
       <h1 className="text-2xl font-bold">{t("Lanja & Volume", "Poids & Volume")}</h1>
-      <p className="mb-1 text-sm text-muted-foreground">
-        {t("Soraty amin'ny malagasy, frantsay, anglisy, sinoa na anarana Pinduoduo/1688/Taobao/SHEIN.", "Écrivez en malgache, français, anglais, chinois ou le nom Pinduoduo/1688/Taobao/SHEIN.")}
-      </p>
-      <p className="mb-4 text-xs text-muted-foreground">
-        {t("1 crédit isaky ny fikarohana na vinavina IA.", "1 crédit par recherche ou estimation IA.")}
-      </p>
+      <p className="mb-1 text-sm text-muted-foreground">{t("Soraty teny iray na ampahan'anarana amin'ny malagasy, frantsay, anglisy, sinoa na anarana Pinduoduo/1688/Taobao/SHEIN.", "Saisissez un mot ou une partie du nom en malgache, français, anglais, chinois ou un nom Pinduoduo/1688/Taobao/SHEIN.")}</p>
+      <p className="mb-4 text-xs text-muted-foreground">{t("Angona marina : 1 crédit. Vinavina ihany : 2 maimaim-poana, ny faha-3 isaky ny vondrona no 1 crédit. Tsy misy vokatra : maimaim-poana.", "Donnée réelle : 1 crédit. Estimation seule : 2 gratuites, puis la 3e de chaque groupe coûte 1 crédit. Aucun résultat utile : gratuit.")}</p>
       <form onSubmit={run} className="mb-5 flex gap-2">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="kiraro, shoes, chaussures, 女鞋…" />
-        <Button type="submit" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}</Button>
+        <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder="câble, kiraro, shoes, 女鞋…" aria-label="Produit recherché" />
+        <Button type="submit" disabled={busy} aria-label="Rechercher">{busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}</Button>
       </form>
-      {err && <p className="mb-3 text-sm text-destructive">{err}</p>}
+      {err ? <p className="mb-3 text-sm text-destructive">{err}</p> : null}
 
-      {searched && results.length > 1 && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {results.map((r) => (
-            <button key={r.id} onClick={() => { setSel(r); setEst(null); }}
-              className={`pressable rounded-full border px-3 py-1 text-sm ${sel?.id === r.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>
-              {r.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {searched && (
+      {response ? (
         <>
-          <div className="mb-3">
-            {sel ? (
-              <>
-                <h2 className="text-lg font-semibold">{sel.name}</h2>
-                {sel.names.length > 0 && <p className="text-xs text-muted-foreground">{sel.names.join(" · ")}</p>}
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t(`Tsy hita ao amin'ny base ny « ${q} ». Azonao angatahina vinavina IA.`, `« ${q} » introuvable dans la base. Vous pouvez demander une estimation IA.`)}
-              </p>
-            )}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Block air real={sel} est={est} onEstimate={estimate} loading={estBusy} />
-            <Block air={false} real={sel} est={est} onEstimate={estimate} loading={estBusy} />
-          </div>
-          {est?.note && <p className="mt-3 text-xs text-muted-foreground">⚠️ {est.note}</p>}
-          {sel?.advice && <p className="mt-3 rounded-xl bg-card p-3 text-sm">{sel.advice}</p>}
+          <div className="mb-4 rounded-xl border border-border bg-card px-3 py-2 text-sm" role="status">{chargeLabel}</div>
+          {response.estimateWarning ? <p className="mb-3 text-sm text-primary">⚠️ {response.estimateWarning}</p> : null}
+          {response.semanticWarning ? <p className="mb-3 text-xs text-muted-foreground">{response.semanticWarning}</p> : null}
+          {!results.length ? (
+            <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{t(`Tsy hita vokatra azo ampiasaina ho an'ny « ${q} ».`, `Aucun résultat utile trouvé pour « ${q} ».`)}</p>
+          ) : (
+            <div className="space-y-5">
+              {results.map((result) => (
+                <article key={result.id} className="rounded-3xl border border-border bg-background p-3 sm:p-4">
+                  <h2 className="text-lg font-semibold">{result.name}</h2>
+                  {result.names.length ? <p className="mb-3 text-xs text-muted-foreground">{result.names.join(" · ")}</p> : null}
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    <TransportBlock result={result} air />
+                    <TransportBlock result={result} air={false} />
+                  </div>
+                  {result.estimate?.note ? <p className="mt-3 text-xs text-primary">⚠️ {result.estimate.note}</p> : null}
+                  {result.advice ? <p className="mt-3 rounded-xl bg-card p-3 text-sm">{result.advice}</p> : null}
+                </article>
+              ))}
+            </div>
+          )}
+          {response.knowledge.length ? (
+            <section className="mt-6">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><BookOpen className="size-4 text-primary" /> {t("Fahalalana mifandraika", "Connaissances associées")}</h2>
+              <div className="grid gap-2">
+                {response.knowledge.map((entry) => (
+                  <div key={entry.id} className="rounded-xl border border-border bg-card p-3">
+                    <p className="text-sm font-medium">{entry.title} <span className="text-xs text-muted-foreground">· {entry.category}</span></p>
+                    <p className="mt-1 text-xs text-muted-foreground">{entry.excerpt}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </>
-      )}
+      ) : null}
     </main>
   );
 }

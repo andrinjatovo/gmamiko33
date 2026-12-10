@@ -130,6 +130,7 @@ export type Database = {
           credits: number
           id: string
           operation: string
+          operation_key: string | null
           student_name: string
           user_id: string | null
         }
@@ -139,6 +140,7 @@ export type Database = {
           credits: number
           id?: string
           operation: string
+          operation_key?: string | null
           student_name: string
           user_id?: string | null
         }
@@ -147,6 +149,7 @@ export type Database = {
           credits?: number
           id?: string
           operation?: string
+          operation_key?: string | null
           student_name?: string
           user_id?: string | null
         }
@@ -620,6 +623,7 @@ export type Database = {
           messages: number
           plan_id: string
           proof_path: string
+          reference: string | null
           reviewed_at: string | null
           status: string
           student_name: string
@@ -634,6 +638,7 @@ export type Database = {
           messages: number
           plan_id: string
           proof_path: string
+          reference?: string | null
           reviewed_at?: string | null
           status?: string
           student_name: string
@@ -647,6 +652,7 @@ export type Database = {
           messages?: number
           plan_id?: string
           proof_path?: string
+          reference?: string | null
           reviewed_at?: string | null
           status?: string
           student_name?: string
@@ -809,6 +815,7 @@ export type Database = {
           statut_paiement: string
           student_name: string
           updated_at: string
+          weight_estimation_searches: number
         }
         ComputedFields: never
         Insert: {
@@ -819,6 +826,7 @@ export type Database = {
           statut_paiement?: string
           student_name: string
           updated_at?: string
+          weight_estimation_searches?: number
         }
         Update: {
           created_at?: string
@@ -828,6 +836,7 @@ export type Database = {
           statut_paiement?: string
           student_name?: string
           updated_at?: string
+          weight_estimation_searches?: number
         }
         Relationships: []
       }
@@ -930,6 +939,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      review_payment_request_atomic: {
+        Args: { p_decision: string; p_id: string; p_note: string }
+        Returns: string
+      }
       search_knowledge_vectors: {
         Args: {
           query_embedding: number[]
@@ -941,6 +954,16 @@ export type Database = {
           source_id: string
           source_table: string
         }[]
+      }
+      settle_weight_search: {
+        Args: {
+          p_has_real: boolean
+          p_has_useful: boolean
+          p_operation_key: string
+          p_student: string
+          p_user_id: string
+        }
+        Returns: string
       }
       verify_password_reset: {
         Args: { p_email: string; p_grant: string; p_hash: string }

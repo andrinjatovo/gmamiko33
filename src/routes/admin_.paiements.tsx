@@ -224,6 +224,7 @@ function AdminPaiements() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {r.messages} hafatra · {formatAr(r.amount_ar)} · {new Date(r.created_at).toLocaleString("fr-FR")}
                 </p>
+                <p className="mt-1 text-xs font-medium text-muted-foreground">Référence : {r.reference ?? r.id}</p>
 
                 {r.proofUrl ? (
                   <a href={r.proofUrl} target="_blank" rel="noreferrer" className="mt-3 block">

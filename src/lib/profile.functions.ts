@@ -87,14 +87,14 @@ export const getMyOrders = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: p } = await db.from("student_profiles").select("display_name").eq("user_id", context.userId).maybeSingle();
+    const { data: p } = await db.from("student_profiles").select("display_name, full_name").eq("user_id", context.userId).maybeSingle();
     if (!p?.display_name) return [];
     const { data, error } = await db
       .from("payment_requests")
-      .select("id, plan_id, messages, amount_ar, status, admin_note, created_at, reviewed_at")
+      .select("id, reference, plan_id, messages, amount_ar, status, admin_note, created_at, reviewed_at")
       .eq("student_name", p.display_name)
       .order("created_at", { ascending: false })
       .limit(200);
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return (data ?? []).map((order) => ({ ...order, student_name: p.display_name!, full_name: p.full_name }));
   });

@@ -57,6 +57,13 @@
       "when": 1796791650857,
       "tag": "0007_knowledge_index_links",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796876721599,
+      "tag": "0008_weight_credit_rules_and_whatsapp_orders",
+      "breakpoints": true
     }
   ]
 }

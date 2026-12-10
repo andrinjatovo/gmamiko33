@@ -23,7 +23,7 @@ export function planById(id: string) {
 export async function getAccount(studentName: string) {
   const name = normName(studentName);
   await supabaseAdmin.from("student_accounts").upsert({ student_name: name }, { onConflict: "student_name", ignoreDuplicates: true });
-  const [{ data: acc }, { data: pending }] = await Promise.all([
+  const [{ data: acc }, { data: pending }, { data: profile }] = await Promise.all([
     supabaseAdmin
       .from("student_accounts")
       .select("credits_messages, free_used, statut_paiement")
@@ -31,10 +31,11 @@ export async function getAccount(studentName: string) {
       .maybeSingle(),
     supabaseAdmin
       .from("payment_requests")
-      .select("id, plan_id, messages, amount_ar, status, admin_note, created_at")
+      .select("id, reference, plan_id, messages, amount_ar, status, admin_note, created_at")
       .eq("student_name", name)
       .order("created_at", { ascending: false })
       .limit(10),
+    supabaseAdmin.from("student_profiles").select("full_name").eq("display_name", name).maybeSingle(),
   ]);
   const credits = acc?.credits_messages ?? 0;
   const freeUsed = acc?.free_used ?? false;
@@ -42,6 +43,7 @@ export async function getAccount(studentName: string) {
   return {
     credits,
     freeUsed,
+    studentFullName: profile?.full_name ?? null,
     status: (acc?.statut_paiement ?? "none") as PaymentStatus,
     canUse: !freeUsed || credits > 0,
     hasPending: requests.some((r) => r.status === "pending"),
@@ -137,6 +139,27 @@ export async function withCredit<T>(
   }
 }
 
+/** Solde une recherche Poids & Volume après avoir évalué son contenu utile. */
+export async function settleWeightSearch(
+  studentName: string,
+  userId: string,
+  operationKey: string,
+  hasReal: boolean,
+  hasUseful: boolean,
+) {
+  const name = normName(studentName);
+  const { data, error } = await supabaseAdmin.rpc("settle_weight_search", {
+    p_student: name,
+    p_user_id: userId,
+    p_operation_key: operationKey,
+    p_has_real: hasReal,
+    p_has_useful: hasUseful,
+  });
+  if (error) throw new Error(error.message);
+  if (data === "blocked") throw new PaywallError();
+  return data as "duplicate" | "none" | "free_estimate" | "credit";
+}
+
 /* ---------------------------- Moyens de paiement --------------------------- */
 
 export async function listPaymentMethods(onlyActive: boolean) {
@@ -203,24 +226,35 @@ export async function submitPaymentRequest(studentName: string, planId: PlanId, 
     .limit(1);
   if (existing && existing.length) throw new Error("Efa misy fangatahana miandry fanamarinana. Andraso ny mpitantana.");
 
-  const { error } = await supabaseAdmin.from("payment_requests").insert({
+  const reference = `CMD-${crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
+  const { data: order, error } = await supabaseAdmin.from("payment_requests").insert({
     student_name: name,
     plan_id: plan.id,
     messages: plan.messages,
     amount_ar: plan.amountAr,
     proof_path: proofPath,
-  });
+    reference,
+  }).select("id, reference, messages, status").single();
   if (error) throw new Error(error.message);
 
   await supabaseAdmin
     .from("student_accounts")
     .upsert({ student_name: name, statut_paiement: "pending" }, { onConflict: "student_name" });
+  const { data: profile } = await supabaseAdmin.from("student_profiles").select("full_name").eq("display_name", name).maybeSingle();
+  return {
+    id: order.id,
+    reference: order.reference,
+    messages: order.messages,
+    status: order.status,
+    studentName: name,
+    fullName: profile?.full_name ?? null,
+  };
 }
 
 export async function listPaymentRequests(status: "pending" | "all") {
   let q = supabaseAdmin
     .from("payment_requests")
-    .select("id, student_name, plan_id, messages, amount_ar, proof_path, status, admin_note, reviewed_at, created_at")
+    .select("id, reference, student_name, plan_id, messages, amount_ar, proof_path, status, admin_note, reviewed_at, created_at")
     .order("created_at", { ascending: false })
     .limit(200);
   if (status === "pending") q = q.eq("status", "pending");
@@ -232,27 +266,12 @@ export async function listPaymentRequests(status: "pending" | "all") {
 }
 
 export async function reviewPaymentRequest(id: string, decision: "approved" | "rejected", note: string | null) {
-  const { data: req, error } = await supabaseAdmin
-    .from("payment_requests")
-    .select("id, student_name, messages, status")
-    .eq("id", id)
-    .maybeSingle();
+  const { error } = await supabaseAdmin.rpc("review_payment_request_atomic", {
+    p_id: id,
+    p_decision: decision,
+    p_note: note?.trim().slice(0, 300) ?? "",
+  });
   if (error) throw new Error(error.message);
-  if (!req) throw new Error("Tsy hita ilay fangatahana.");
-  if (req.status !== "pending") throw new Error("Efa voadinika io fangatahana io.");
-
-  const { error: upErr } = await supabaseAdmin
-    .from("payment_requests")
-    .update({ status: decision, admin_note: note?.trim().slice(0, 300) || null, reviewed_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("status", "pending");
-  if (upErr) throw new Error(upErr.message);
-
-  if (decision === "approved") await addCredits(req.student_name, req.messages, "approved");
-  else
-    await supabaseAdmin
-      .from("student_accounts")
-      .upsert({ student_name: req.student_name, statut_paiement: "rejected" }, { onConflict: "student_name" });
 }
 
 export async function addCredits(

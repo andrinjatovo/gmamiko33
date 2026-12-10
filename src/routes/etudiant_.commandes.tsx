@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Clock, Loader2, ShoppingCart, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Loader2, MessageCircle, ShoppingCart, XCircle } from "lucide-react";
 import { getMyOrders } from "@/lib/profile.functions";
 import { formatAr } from "@/lib/billing.plans";
+import { creditWhatsAppUrl, orderReference } from "@/lib/payment-whatsapp";
 import { useStudentProfile } from "@/hooks/use-student-profile";
 import { PaywallDialog } from "@/components/PaywallDialog";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,15 @@ function Orders() {
                   <span className="text-muted-foreground">{new Date(o.created_at).toLocaleString("fr-FR")}</span>
                   <span className={`flex items-center gap-1 font-medium ${s.cls}`}><Icon className="size-3.5" /> {s.label}</span>
                 </div>
+                <p className="mt-2 text-xs text-muted-foreground">Référence commande : {orderReference(o)}</p>
                 {o.admin_note ? <p className="mt-2 text-xs text-muted-foreground">Fanamarihana : {o.admin_note}</p> : null}
+                {o.status === "pending" ? (
+                  <Button asChild className="mt-3 h-auto w-full whitespace-normal py-3 text-center">
+                    <a href={creditWhatsAppUrl({ id: o.id, reference: o.reference, messages: o.messages, studentName: o.student_name, fullName: o.full_name })} target="_blank" rel="noreferrer">
+                      <MessageCircle className="mr-2 size-4 shrink-0" /> CONFIRMER LE PAIEMENT SUR WHATSAPP
+                    </a>
+                  </Button>
+                ) : null}
               </li>
             );
           })}

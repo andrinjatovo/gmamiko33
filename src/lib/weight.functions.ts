@@ -16,13 +16,26 @@ async function resolveStudent(userId: string) {
 
 export const searchWeight = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { query: string }) => ({ query: String(d?.query ?? "").slice(0, 200) }))
+  .inputValidator((d: { query: string; requestId: string }) => ({
+    query: String(d?.query ?? "").slice(0, 200),
+    requestId: String(d?.requestId ?? "").slice(0, 100),
+  }))
   .handler(async ({ data, context }) => {
+    if (data.requestId.length < 8) throw new Error("Identifiant de recherche manquant.");
     const name = await resolveStudent(context.userId);
-    const [{ withCredit }, m] = await Promise.all([import("./billing.server"), import("./weight.server")]);
-    return withCredit(name, () => m.searchWeightVolume(data.query), "weight_search", context.userId);
+    const [billing, weight] = await Promise.all([import("./billing.server"), import("./weight.server")]);
+    const result = await weight.searchWeightVolume(data.query);
+    const charge = await billing.settleWeightSearch(
+      name,
+      context.userId,
+      `weight:${context.userId}:${data.requestId}`,
+      result.hasReal,
+      result.hasUseful,
+    );
+    return { ...result, charge };
   });
 
+/** Ancien point d'entrée conservé ; l'écran principal estime désormais automatiquement. */
 export const estimateWeight = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { product: string }) => ({ product: String(d?.product ?? "").slice(0, 200) }))
