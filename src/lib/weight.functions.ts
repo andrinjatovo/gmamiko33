@@ -25,10 +25,11 @@ export const searchWeight = createServerFn({ method: "POST" })
     const name = await resolveStudent(context.userId);
     const [billing, weight] = await Promise.all([import("./billing.server"), import("./weight.server")]);
     const result = await weight.searchWeightVolume(data.query);
+    const { weightOperationKey } = await import("./weight-model");
     const charge = await billing.settleWeightSearch(
       name,
       context.userId,
-      `weight:${context.userId}:${data.requestId}`,
+      weightOperationKey(context.userId, data.requestId, data.query),
       result.hasReal,
       result.hasUseful,
     );

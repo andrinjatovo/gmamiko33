@@ -25,6 +25,11 @@ export function calculateSeaFreight(volumeCm3: unknown, rateUsdPerM3: unknown) {
   return Math.round((volume / 1_000_000) * rate * 100) / 100;
 }
 
+/** Une reprise est identique seulement pour le même étudiant, la même requête et le même produit. */
+export function weightOperationKey(userId: string, requestId: string, query: string) {
+  return `weight:${userId}:${requestId}:${query.trim().toLowerCase()}`;
+}
+
 /** La troisième recherche estimée de chaque groupe de trois est payante. */
 export function estimatedSearchIsCharged(searchNumber: number) {
   return Number.isInteger(searchNumber) && searchNumber > 0 && searchNumber % 3 === 0;

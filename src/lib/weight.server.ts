@@ -65,18 +65,18 @@ async function withAutomaticEstimates(products: BaseProduct[]) {
     for (const value of parseEstimates(raw)) {
       if (!value || typeof value !== "object") continue;
       const item = value as Record<string, unknown>;
-      const index = typeof item.index === "number" ? Math.floor(item.index) : -1;
+      const index = typeof item["index"] === "number" ? Math.floor(item["index"]) : -1;
       if (index < 0 || index >= products.length) continue;
-      const weightKg = positiveNumber(item.weight_kg);
-      const l = positiveNumber(item.length_cm);
-      const w = positiveNumber(item.width_cm);
-      const h = positiveNumber(item.height_cm);
+      const weightKg = positiveNumber(item["weight_kg"]);
+      const l = positiveNumber(item["length_cm"]);
+      const w = positiveNumber(item["width_cm"]);
+      const h = positiveNumber(item["height_cm"]);
       const dims = l && w && h ? { l, w, h } : null;
       estimates.set(index, {
         weightKg,
-        volumeCm3: positiveNumber(item.volume_cm3) ?? (dims ? dims.l * dims.w * dims.h : null),
+        volumeCm3: positiveNumber(item["volume_cm3"]) ?? (dims ? dims.l * dims.w * dims.h : null),
         dims,
-        note: typeof item.note === "string" ? item.note.slice(0, 300) : "",
+        note: typeof item["note"] === "string" ? item["note"].slice(0, 300) : "",
       });
     }
     return {

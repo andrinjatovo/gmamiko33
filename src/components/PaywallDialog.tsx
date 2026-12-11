@@ -66,7 +66,7 @@ export function PaywallDialog({
     reference: pending.reference,
     messages: pending.messages,
     studentName,
-    fullName: account?.studentFullName,
+    fullName: account?.studentFullName ?? null,
   } : null);
 
   return (
